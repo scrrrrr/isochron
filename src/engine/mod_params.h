@@ -56,6 +56,7 @@ enum class OutputParam : uint8_t {
   kSpacing,  // Ratchet Spacing 10–100 %
   kHumanise, // Humanise 0 (Off) – 100 %
   kSwing,    // the output's own swing 50 (Off) – 75 %; not with Swing Global
+  kCohesion, // Humanise Cohesion 0–100 %
   kCount  // not a setting, just the count
 };
 

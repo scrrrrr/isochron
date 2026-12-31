@@ -9,6 +9,7 @@ CV1–CV4) start, stop and reset the clock, follow an external clock or move any
 isochron runs on the Teensy 4.0 only; it does not run on the Teensy 3.2.
 
 - Product page, firmware download and web editor: https://www.rawmedium.org/isochron/
+- Source code: https://github.com/scrrrrr/isochron
 - Support: isochron@rawmedium.org · Discord: clddstllr
 
 ## Install

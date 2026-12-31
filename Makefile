@@ -7,7 +7,7 @@
 # third_party/teensy; TEENSY=<folder> builds against another copy of them.
 # Copyright (C) 2026 alh (alh@rawmedium.org) – GPLv3, see LICENSE
 
-VERSION ?= 0.9.0
+VERSION ?= 1.0.0
 TEENSY  ?= third_party/teensy
 F_CPU   ?= 300000000  # the module hardware is laid out and tested for 300 MHz
 BUILD   := build

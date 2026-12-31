@@ -82,6 +82,8 @@ void Sanitise(Settings &s) {
     Clamp(o.ratchet, 1, kMaxRatchet);
     Clamp(o.spacing, kMinSpacing, kMaxSpacing);
     Clamp(o.humanise, 0, 100);
+    Clamp(o.cohesion, 0, 100);
+    o.reserved_c[0] = o.reserved_c[1] = o.reserved_c[2] = 0;
     Clamp(o.scale, 0, kNumScaleChoices - 1);
     Clamp(o.root, 0, 11);
   }

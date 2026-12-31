@@ -43,6 +43,7 @@ constexpr ParamRange kOutputRanges[] = {
     {"Spacing", 10, 100, false},
     {"Humanise", 0, 100, false},
     {"Swing", 50, 75, false},
+    {"Cohesion", 0, 100, false},
 };
 static_assert(sizeof(kOutputRanges) / sizeof(kOutputRanges[0]) ==
                   static_cast<int>(OutputParam::kCount),
@@ -84,6 +85,7 @@ bool TargetAvailable(OutputParam p) {
     case OutputParam::kSpacing: case OutputParam::kHumanise:
     case OutputParam::kScale: case OutputParam::kRoot:
     case OutputParam::kSwing:
+    case OutputParam::kCohesion:
       return true;
     default:
       return false;

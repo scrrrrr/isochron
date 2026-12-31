@@ -92,7 +92,7 @@ bool RhythmDiffers(const OutputConfig &a, const OutputConfig &b) {
   return a.mode != b.mode || a.division != b.division || a.steps != b.steps || a.hits != b.hits ||
          a.rests != b.rests || a.ghosts != b.ghosts || a.rotate != b.rotate || a.trig_length != b.trig_length ||
          a.phase != b.phase || a.probability != b.probability || a.shape != b.shape || a.ratchet != b.ratchet ||
-         a.spacing != b.spacing || a.humanise != b.humanise || a.pattern != b.pattern || a.swing != b.swing;
+         a.spacing != b.spacing || a.humanise != b.humanise || a.cohesion != b.cohesion || a.pattern != b.pattern || a.swing != b.swing;
 }
 
 // The settings as set, with the outputs after modulation (for PostConfig).
@@ -459,7 +459,8 @@ void EditorInfo(ModuleInfo &m, void *) {
   m.loaded = ReadLoadedSlot();
   m.unreadable = preset_flash.unreadable();
   preset_flash.Usage(m.mem_used_kb, m.mem_total_kb);
-  m.mem_state = preset_flash.damaged()     ? "damaged"
+  m.mem_state = !preset_flash.ok()         ? "error"
+                : preset_flash.damaged()   ? "damaged"
                 : preset_flash.no_memory() ? "no memory"
                                            : "ok";
   const CalStatus cal = CurrentCalStatus();
@@ -838,7 +839,9 @@ void setup() {
     // A save was cut short by switching off: the settings were taken as found.
     ui.Notice("Settings restored", millis());
   }
-  if (preset_flash.damaged()) {
+  if (!preset_flash.ok()) {
+    ui.Notice("Preset memory error", millis());  // presets kept only until switched off
+  } else if (preset_flash.damaged()) {
     ui.Notice("Preset list unreadable", millis());  // kept as /presets.bad
   } else if (preset_flash.no_memory()) {
     ui.Notice("Presets: no memory", millis());  // left as they are, nothing written
@@ -1022,7 +1025,11 @@ void loop() {
   }
   // Presets saved while the clock ran are written once it stops.
   if (presets.Pending() && flash_ok) presets.Flush();
-  if (presets.TakeWriteErrors()) ui.StoreError(*preset_flash.LastError() ? preset_flash.LastError() : "?", now);
+  if (presets.TakeWriteErrors())
+    ui.StoreError(!preset_flash.ok()            ? "no memory"
+                  : *preset_flash.LastError() ? preset_flash.LastError()
+                                              : "?",
+                  now);
 
   static uint32_t last_draw = 0;
   if (scanning) return;  // Beat Scan draws itself

@@ -6,7 +6,7 @@
 // "format" inside says which.
 'use strict';
 const { $, esc } = UI;
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '1.0.0';
 const M = MODEL;
 const OUT_IDS = ['A', 'B', 'C', 'D'];
 const USER_SLOTS = 32;
@@ -235,6 +235,12 @@ const TIPS = {
     'Give the rhythm a more human feel by randomly shifting pulses slightly earlier or later.\n' +
     '---\n' +
     '0% (off) to 100%.',
+  'out.Cohesion':
+    '**Cohesion\n' +
+    'Choose how closely the humanised outputs move together.\n' +
+    '---\n' +
+    '0%: one musician per output, each with a feel of their own.\n' +
+    '100%: one musician playing all outputs, with only small differences.',
   Shape:
     '**Shape\n' +
     'Choose the waveform for this output, from rhythmic pulses to flowing modulation.\n' +
@@ -495,6 +501,7 @@ const STAGE_OF = {
   Phase: 'rhythm',
   Swing: 'groove',
   Humanise: 'groove',
+  Cohesion: 'groove',
   Shape: 'wave',
   Width: 'wave',
   Smooth: 'wave',
@@ -776,6 +783,7 @@ const OUT_STAGE = {
   trig_length: 'rhythm',
   swing: 'groove',
   humanise: 'groove',
+  cohesion: 'groove',
   shape: 'wave',
   width: 'wave',
   smooth: 'wave',
@@ -917,7 +925,8 @@ function renderFlow() {
       'groove',
       'Groove',
       (o) =>
-        `<p>Swing <b>${esc(swingText(o, p))}</b>${mark(o, 'Swing')}</p><p>Humanise <b>${o.humanise ? o.humanise + ' %' : 'off'}</b>${mark(o, 'Humanise')}</p>`,
+        `<p>Swing <b>${esc(swingText(o, p))}</b>${mark(o, 'Swing')}</p><p>Humanise <b>${o.humanise ? o.humanise + ' %' : 'off'}</b>${mark(o, 'Humanise')}</p>` +
+        (o.humanise || conn(o, 'Humanise') ? `<p>Cohesion <b>${o.cohesion} %</b>${mark(o, 'Cohesion')}</p>` : ''),
       (o) =>
         !isGrid(o.mode)
           ? 'Available in Clock, Euclidean and Step modes only'
@@ -1341,7 +1350,16 @@ function inspStage(p, oi, part) {
                       : '',
                 })
               : '') +
-            fNum('Humanise', P + 'humanise', o.humanise, 0, 100, { unit: '%', extra: mark(o, 'Humanise') }),
+            fNum('Humanise', P + 'humanise', o.humanise, 0, 100, { unit: '%', extra: mark(o, 'Humanise') }) +
+            // Cohesion: while Humanise is on or connected, as on the module
+            (o.humanise || modsOf(o).some((m) => m.target === 'Humanise')
+              ? fNum('Cohesion', P + 'cohesion', o.cohesion, 0, 100, {
+                  unit: '%',
+                  cls: 'dep',
+                  tip: 'out.Cohesion',
+                  extra: mark(o, 'Cohesion'),
+                })
+              : ''),
         ),
       );
     }
@@ -2823,8 +2841,8 @@ $('#bAbout').onclick = () =>
       [
         'Good to know',
         [
-          'A gold dot marks edits that have not yet been sent to isochron.',
-          'The Current State holds the settings currently active on isochron, including any edits.',
+          'A yellow dot marks edits that have not yet been sent to isochron.',
+          'The “Current State” holds the settings currently active on isochron, including any edits.',
           'Calibration takes place on isochron itself and is not included in saved files.',
         ],
       ],
@@ -2832,6 +2850,8 @@ $('#bAbout').onclick = () =>
         'Support',
         [
           'Website: <a class="alink" href="https://www.rawmedium.org/isochron/" target="_blank" rel="noopener">www.rawmedium.org/isochron/</a>',
+          'Menu Reference: <a class="alink" href="https://www.rawmedium.org/isochron/reference/" target="_blank" rel="noopener">www.rawmedium.org/isochron/reference/</a>',
+          'Included Presets: <a class="alink" href="https://www.rawmedium.org/isochron/included-presets/" target="_blank" rel="noopener">www.rawmedium.org/isochron/included-presets/</a>',
           'Mail: isochron@rawmedium.org',
         ],
       ],
@@ -2870,7 +2890,7 @@ $('#bTour').onclick = () =>
       [['#resCol']],
       [
         '<b>System</b>: display, controls and custom scales. <b>Current State</b>: the currently active settings. Below are your 32 user slots and the included presets.',
-        'A gold dot marks your edits. Drag a preset to another slot to move it, or hold Alt while dragging to copy it.',
+        'A yellow dot marks your edits. Drag a preset to another slot to move it, or hold Alt while dragging to copy it.',
       ],
     ],
     [

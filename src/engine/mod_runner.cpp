@@ -122,6 +122,7 @@ void ModRunner::Tick(const OutputConfig base[kNumOutputs], const ModFrame &f, fl
     e.ratchet = (uint8_t)Clampi((int)V(OutputParam::kRatchet, b.ratchet), 1, kMaxRatchet);
     e.spacing = Steady(n, OutputParam::kSpacing, V(OutputParam::kSpacing, b.spacing), kMaxSpacing);
     e.humanise = Steady(n, OutputParam::kHumanise, V(OutputParam::kHumanise, b.humanise), 100);
+    e.cohesion = Steady(n, OutputParam::kCohesion, V(OutputParam::kCohesion, b.cohesion), 100);
     if (b.swing != kOutSwingGlobal && m_.IsModulated(n, OutputParam::kSwing)) {
       const int sw = Steady(n, OutputParam::kSwing, V(OutputParam::kSwing, SwingValue(b.swing)), kMaxSwing);
       e.swing = (uint8_t)(sw < kOutSwingOff ? kOutSwingOff : sw);

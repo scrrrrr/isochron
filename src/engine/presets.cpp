@@ -257,9 +257,10 @@ bool FactoryPreset(int slot, PresetRecord &r) {
     case 20:
       SetName(r, "Humanised");
       for (int n = 0; n < kNumOutputs; ++n) ClockOut(o[n], "×4", 5);
-      o[1].humanise = 10;
-      o[2].humanise = 25;
-      o[3].humanise = 50;
+      // B and C: one musician (Cohesion 100 %), D on its own (0 %), all with the same amount
+      for (int n = 1; n < kNumOutputs; ++n) o[n].humanise = 25;
+      o[1].cohesion = 100;
+      o[2].cohesion = 100;
       break;
     case 21:
       SetName(r, "Transport");
@@ -448,7 +449,9 @@ void PresetStore::ReplaceAll(const PresetRecord *recs, bool may_write) {
 
 void PresetStore::Flush() {
   if (!pending_) return;
-  if (backend_ && !backend_->WriteMany(user_, pending_)) ++write_errors_;
+  // Without a backend (the flash could not be used) nothing is kept over switching off:
+  // that counts as a failed write, so the screen says "Not stored" and not "Saved".
+  if (!backend_ || !backend_->WriteMany(user_, pending_)) ++write_errors_;
   pending_ = 0;
 }
 

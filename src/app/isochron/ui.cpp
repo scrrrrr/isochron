@@ -49,7 +49,7 @@ enum RowId : uint8_t {
   kOutput, kMode, kDivision, kSteps, kHits, kRests, kGhosts, kRotate, kTrigSource, kLength, kProbability,
   kPhase, kSecWave, kShape, kRatchet, kSpacing, kWidth, kSmooth, kLevel, kOffset, kRange, kInvert,
   kSecQuant, kScale, kRoot,  // Output › Quantiser
-  kSecGroove, kOutSwing, kHumanise, kStepEdit,  // Output › Groove › Swing
+  kSecGroove, kOutSwing, kHumanise, kCohesion, kStepEdit,  // Output › Groove › Swing
   kSecActions, kUndoAct, kCopyTo, kResetOut,  // Output › Actions
   // Connection page
   kModSource, kModAmount, kModOffset, kModHold, kModSlew,

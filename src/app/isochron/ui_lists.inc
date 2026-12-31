@@ -223,6 +223,10 @@ int Ui::BuildRows(Row *rows) const {
       add(kSecGroove, "Groove", true);
       add(kOutSwing, "Swing");
       add(kHumanise, "Humanise");
+      // Cohesion: while Humanise is on, or a connection can switch it on.
+      const OutputConfig &oc = s_->out[sel_];
+      if (oc.humanise > 0 || FindRoute(oc, TargetKind::kParam, (uint8_t)OutputParam::kHumanise) >= 0)
+        add(kCohesion, "\u2937 Cohesion");
     }
     // Actions: copy this output to others, or reset it; the last action can be undone
     // while the list stays open.
@@ -363,6 +367,10 @@ void Ui::ValueTextOf(const Settings &st, int id, char *buf, int size, bool with_
       if (!o.humanise) snprintf(buf, size, "Off");
       else if (s_->clock.source == ClockSource::kExt) snprintf(buf, size, "%d%% (off)", o.humanise);
       else snprintf(buf, size, "%d%%", o.humanise);
+      break;
+    case kCohesion:  // rests with Humanise while the clock is external
+      if (s_->clock.source == ClockSource::kExt) snprintf(buf, size, "%d%% (off)", o.cohesion);
+      else snprintf(buf, size, "%d%%", o.cohesion);
       break;
     case kOutSwing:
       if (o.swing == kOutSwingGlobal) snprintf(buf, size, "Global");
@@ -525,6 +533,7 @@ void Ui::Change(int id, int delta, uint32_t now_ms) {
     case kSpacing: o.spacing = Step(o.spacing, delta * 5, kMinSpacing, kMaxSpacing); break;
     case kSmooth: o.smooth = Step(o.smooth, delta, 0, 100); break;
     case kHumanise: o.humanise = Step(o.humanise, delta, 0, 100); break;
+    case kCohesion: o.cohesion = Step(o.cohesion, delta, 0, 100); break;
     case kOutSwing: {
       const int i = o.swing == kOutSwingGlobal ? 0 : 1 + SwingRank(o.swing, kOutSwingOff);
       const int j = Step(i, delta, 0, 1 + SwingTop(kOutSwingOff));
@@ -620,6 +629,7 @@ int Ui::TargetOfRow(int id) const {
     case kWidth: return UsesPulseMs(s_->out[sel_]) ? -1 : (int)OutputParam::kWidth;
     case kSmooth: return (int)OutputParam::kSmooth;
     case kHumanise: return (int)OutputParam::kHumanise;
+    case kCohesion: return (int)OutputParam::kCohesion;
     case kOutSwing: return s_->out[sel_].swing == kOutSwingGlobal ? -1 : (int)OutputParam::kSwing;
     case kLevel: return (int)OutputParam::kLevel;
     case kOffset: return (int)OutputParam::kOffset;

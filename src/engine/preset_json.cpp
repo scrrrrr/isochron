@@ -116,6 +116,7 @@ void PresetFormatDefaults(Settings &t) {
     o.ratchet = 1;
     o.spacing = 100;
     o.humanise = 0;
+    o.cohesion = 0;
     o.scale = 0;
     o.root = 0;
     o.swing = kOutSwingGlobal;
@@ -369,6 +370,7 @@ static void FillPreset(JsonObject doc, const char *name, const Settings &s, bool
     if (all || o.ratchet != d.ratchet) j["ratchet"] = o.ratchet;
     if (all || o.spacing != d.spacing) j["spacing"] = o.spacing;
     if (all || o.humanise != d.humanise) j["humanise"] = o.humanise;
+    if (all || o.cohesion != d.cohesion) j["cohesion"] = o.cohesion;  // 0 % = as before Cohesion
     if (all || o.swing != d.swing) {
       if (o.swing == kOutSwingGlobal) j["swing"] = "global";
       else if (o.swing <= kOutSwingOff) j["swing"] = "off";
@@ -674,7 +676,7 @@ static bool ParsePreset(JsonObjectConst root, char *name, Settings &s, Reader &r
         static const char *const kKeys[] = {"id", "mode", "division", "phase", "width", "pulse_ms", "level",
                                             "offset", "range", "trig_source", "trig_length", "mute",
                                             "probability", "steps", "hits", "rests", "ghosts", "rotate", "pattern",
-                                            "shape", "invert", "smooth", "ratchet", "spacing", "humanise", "swing",
+                                            "shape", "invert", "smooth", "ratchet", "spacing", "humanise", "cohesion", "swing",
                                             "scale", "root", "mod"};
         r.OnlyKeys(j, p, kKeys, sizeof kKeys / sizeof kKeys[0]);
         OutputConfig &o = t.out[n];
@@ -735,6 +737,7 @@ static bool ParsePreset(JsonObjectConst root, char *name, Settings &s, Reader &r
         r.Int(j, p, "ratchet", 1, kMaxRatchet, o.ratchet);
         r.Int(j, p, "spacing", kMinSpacing, kMaxSpacing, o.spacing);
         r.Int(j, p, "humanise", 0, 100, o.humanise);
+        r.Int(j, p, "cohesion", 0, 100, o.cohesion);
         r.Swing(j, p, "swing", o.swing);
         r.Int(j, p, "scale", 0, kNumScaleChoices - 1, o.scale);
         r.Int(j, p, "root", 0, 11, o.root);

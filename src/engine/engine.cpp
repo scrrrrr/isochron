@@ -13,7 +13,7 @@ bool OutputConfig::operator==(const OutputConfig &o) const {
          steps == o.steps && hits == o.hits && rests == o.rests && ghosts == o.ghosts && pattern == o.pattern &&
          rotate == o.rotate && probability == o.probability && shape == o.shape && invert == o.invert &&
          smooth == o.smooth && ratchet == o.ratchet && spacing == o.spacing &&
-         humanise == o.humanise && scale == o.scale && root == o.root && qmask == o.qmask && swing == o.swing;
+         humanise == o.humanise && cohesion == o.cohesion && scale == o.scale && root == o.root && qmask == o.qmask && swing == o.swing;
 }
 
 int RatchetFit(int ratchet, double step_us) {
@@ -182,7 +182,50 @@ void Engine::HumaniseReset(int n) {
   s.hum_rng = 0x9E3779B9u * (uint32_t)(n + 1) ^ 0x2545F491u;
 }
 
-Cycles Engine::HumaniseOffset(int n, int64_t k) {
+// Cohesion: one walk for all outputs, hung on the clock position rather than on an output's
+// steps, so hits at the same moment read the same value whatever their division. It moves
+// once per grid point like an output's own walk moves once per step, and depends only on
+// the grid point (worked out in order from the start), not on which output asks first.
+float Engine::CohesionShared(double pos) {
+  if (coh_epoch_ != clock_.epoch()) {
+    coh_epoch_ = clock_.epoch();
+    coh_hi_ = 0;
+    coh_w_[0] = 0;
+    coh_rng_ = 0x6A09E667u;
+  }
+  if (pos < 0) pos = 0;
+  const double g = pos / kCohesionGridBeats;
+  const int64_t i0 = (int64_t)g;
+  const int64_t want = i0 + 1;
+  if (want - coh_hi_ > kCohesionRing) {
+    // Far ahead (Cohesion or Humanise was off for a long time): no long catch-up in the
+    // planning; the walk goes on from where it was, with numbers of its own for this point.
+    coh_rng_ ^= (uint32_t)(want * 2654435761u);
+    const float last = coh_w_[coh_hi_ % kCohesionRing];
+    coh_hi_ = want - 1;
+    coh_w_[coh_hi_ % kCohesionRing] = last;
+  }
+  while (coh_hi_ < want) {
+    uint32_t x = coh_rng_ ? coh_rng_ : 1u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    coh_rng_ = x;
+    const float u = (float)(x >> 8) / 8388607.5f - 1.0f;
+    float w = coh_w_[coh_hi_ % kCohesionRing] + u * 0.25f;
+    if (w > 1.0f) w = 1.0f;
+    if (w < -1.0f) w = -1.0f;
+    ++coh_hi_;
+    coh_w_[coh_hi_ % kCohesionRing] = w;
+  }
+  int64_t a = i0;
+  if (a < coh_hi_ - (kCohesionRing - 1)) a = coh_hi_ - (kCohesionRing - 1);
+  const int64_t b = a + 1 <= coh_hi_ ? a + 1 : a;
+  const float f = a == i0 ? (float)(g - (double)i0) : 0.0f;
+  return coh_w_[a % kCohesionRing] * (1.0f - f) + coh_w_[b % kCohesionRing] * f;
+}
+
+Cycles Engine::HumaniseOffset(int n, int64_t k, double pos) {
   State &s = st_[n];
   if (!Humanising(n)) {
     // No offset, but the random numbers run on from where they were: turned on again
@@ -208,7 +251,15 @@ Cycles Engine::HumaniseOffset(int n, int64_t k) {
   double lim = HumaniseLimitMs(cfg_[n].humanise) * 1e-3 * cps_;
   const double quarter = StepCycles(n) * 0.25;
   if (lim > quarter) lim = quarter;
-  return (Cycles)llround(s.hum_w * lim);
+  float w = s.hum_w;
+  if (cfg_[n].cohesion > 0) {  // Cohesion: part shared walk, part own; 0 % exactly as without
+    float ws, wo;
+    CohesionWeights(cfg_[n].cohesion, &ws, &wo);
+    w = ws * CohesionShared(pos) + wo * s.hum_w;
+    if (w > 1.0f) w = 1.0f;
+    if (w < -1.0f) w = -1.0f;
+  }
+  return (Cycles)llround(w * lim);
 }
 
 void Engine::BeginParts(int n, double step_cycles) {
@@ -602,7 +653,7 @@ void Engine::Plan(int n, Cycles t) {
       }
       const double ev_pos = (k + phi + (j ? (double)j * PartsSpan(n) / s.rat_n : 0.0)) / r;
       Cycles rise = clock_.TimeOf(ev_pos, OutSwing(c));
-      const Cycles hum = j ? s.hum_cur : HumaniseOffset(n, k);
+      const Cycles hum = j ? s.hum_cur : HumaniseOffset(n, k, ev_pos);
       if (rise != kNever && hum != 0) {
         rise += hum;
         if (rise < t) rise = t;

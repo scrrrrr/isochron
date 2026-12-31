@@ -22,6 +22,7 @@
 // Muted outputs stay low. Stop pressed twice sets every output to 0 V until the
 // next start.
 #pragma once
+#include <math.h>
 #include <stdint.h>
 #include "engine/clock.h"
 #include "engine/divisions.h"
@@ -94,6 +95,11 @@ struct OutputConfig {
   uint8_t ratchet = 1;      // parts per step, 1 = Off … kMaxRatchet
   uint8_t spacing = 100;    // Ratchet: share of the step the parts fill, 10–100 %
   uint8_t humanise = 0;     // Humanise 0 (Off) … 100 %: up to 50 ms, at most ¼ step
+  // Humanise Cohesion 0–100 %: how much the outputs move together. 0 % one musician per
+  // output (each wanders on its own), 100 % one musician for all (a shared movement on the
+  // clock position, with a small part of its own left).
+  uint8_t cohesion = 0;
+  uint8_t reserved_c[3] = {};  // keeps the struct free of padding (stored byte by byte)
   // Quantiser: scale 0 = Off, 1–18 the scales of scales.h, 19–21 User 1–3; root 0–11 =
   // C–B. qmask: the notes allowed, bit 0 = C, worked out from both and the user scales
   // before the settings go to the engine (QuantMask); 0 = no quantising.
@@ -111,6 +117,8 @@ struct OutputConfig {
   bool operator==(const OutputConfig &o) const;
   bool operator!=(const OutputConfig &o) const { return !(*this == o); }
 };
+static_assert(sizeof(OutputConfig) == 32 + sizeof(Route) * kMaxRoutesPerOutput + 4,
+              "OutputConfig has padding: add to reserved_c");
 
 // Output › Groove › Swing.
 static constexpr uint8_t kOutSwingGlobal = 0, kOutSwingOff = 50;
@@ -154,6 +162,20 @@ static constexpr int kMinSpacing = 10, kMaxSpacing = 100;
 // quarter of the step. Internal clock only.
 static constexpr float kHumaniseMaxMs = 50.0f;
 inline float HumaniseLimitMs(int amount) { return kHumaniseMaxMs * amount / 100.0f; }
+// Cohesion: the shared walk moves once per kCohesionGridBeats beats and is read in between
+// in a straight line; kCohesionOwnMin is the share of an output's own walk at 100 % (as a
+// share of the variance, so 0.01 leaves a tenth of the depth). The ring keeps the last
+// kCohesionRing grid points: steps are planned only a little ahead of the clock.
+static constexpr double kCohesionGridBeats = 1.0;
+static constexpr float kCohesionOwnMin = 0.01f;
+static constexpr int kCohesionRing = 64;
+// The weights of the shared and the own walk for Cohesion c (0–100 %): the depth stays the
+// same at every value (a² + b² = 1), and at 0 % the own walk is used unchanged.
+inline void CohesionWeights(int c, float *shared, float *own) {
+  const float x = (1.0f - kCohesionOwnMin) * (c < 0 ? 0 : c > 100 ? 100 : c) / 100.0f;
+  *shared = sqrtf(x);
+  *own = sqrtf(1.0f - x);
+}
 // The preview's walk (the engine has its own random source): step k's offset in steps,
 // starting at 0 for step 0; each step moves it by up to a quarter of 'lim' either way.
 inline double HumaniseOffset(long k, double lim) {
@@ -339,7 +361,8 @@ private:
   int RatchetParts(int n, double step_cycles) const;
   void BeginParts(int n, double step_cycles);
   bool Humanising(int n) const;
-  Cycles HumaniseOffset(int n, int64_t k);
+  Cycles HumaniseOffset(int n, int64_t k, double pos);
+  float CohesionShared(double pos);
   void HumaniseReset(int n);
   double PartsSpan(int n) const {
     return st_[n].rat_n > 1 ? st_[n].rat_sp / 100.0 : 1.0;
@@ -381,6 +404,12 @@ private:
   Cycles Us(uint32_t us) const { return (Cycles)(cps_ * us / 1e6); }
 
   Clock clock_;
+  // Cohesion: the shared walk, one value per grid point since the start, the newest
+  // kCohesionRing kept; begun anew with each start or reset (epoch).
+  float coh_w_[kCohesionRing] = {};
+  int64_t coh_hi_ = -1;
+  uint32_t coh_rng_ = 0;
+  uint32_t coh_epoch_ = 0xFFFFFFFFu;
   ClockSettings cs_;
   OutputConfig cfg_[kNumOutputs];
   State st_[kNumOutputs];

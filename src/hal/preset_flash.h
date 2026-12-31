@@ -17,6 +17,7 @@ public:
   bool Read(int slot, PresetRecord &r) override { return ok_ && files_.Read(slot, r); }
   bool Write(int slot, const PresetRecord &r) override { return ok_ && files_.Write(slot, r); }
   bool WriteMany(const PresetRecord *user, uint64_t mask) override { return ok_ && files_.WriteMany(user, mask); }
+  bool ok() const { return ok_; }  // false: the flash area could not be used
   const char *LastError() const { return files_.LastError(); }
   // For System › About: blocks in use, e.g. "3/8", or what is wrong ("no flash").
   const char *Status();
